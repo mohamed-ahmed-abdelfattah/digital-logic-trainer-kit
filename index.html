@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIGITAL SYSTEM & Computing Trainer Kit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Cairo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        arabic: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        pcb: {
+                            900: '#0a1912',
+                            800: '#0f291e',
+                            700: '#153a2a',
+                            600: '#1d4d38',
+                            trace: '#245e45'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* PCB Background Pattern */
+        body {
+            background-color: #060f0b;
+            background-image: 
+                radial-gradient(rgba(36, 94, 69, 0.25) 1px, transparent 1px),
+                linear-gradient(to right, rgba(21, 58, 42, 0.15) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(21, 58, 42, 0.15) 1px, transparent 1px);
+            background-size: 24px 24px, 48px 48px, 48px 48px;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Socket Terminal Styling */
+        .pin-socket {
+            position: relative;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .pin-socket::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0a0a0a;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.9);
+        }
+
+        .pin-socket:hover {
+            transform: scale(1.22);
+        }
+
+        .pin-red {
+            background: radial-gradient(circle at 35% 35%, #ff6b6b, #dc2626 60%, #7f1d1d);
+            border: 2px solid #f87171;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        .pin-black {
+            background: radial-gradient(circle at 35% 35%, #475569, #1e293b 60%, #020617);
+            border: 2px solid #64748b;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        .pin-blue {
+            background: radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a);
+            border: 2px solid #93c5fd;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        .pin-socket.selected {
+            box-shadow: 0 0 0 3px #facc15, 0 0 14px #facc15;
+            transform: scale(1.25);
+        }
+
+        .pin-socket.active-high {
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9), 0 0 4px rgba(254, 202, 202, 0.8);
+        }
+
+        /* Wire Layer */
+        #wire-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            overflow: visible;
+        }
+
+        .wire-path {
+            fill: none;
+            stroke-linecap: round;
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: filter 0.15s ease, stroke-width 0.15s ease;
+        }
+
+        .wire-path:hover {
+            stroke-width: 6 !important;
+            filter: drop-shadow(0 0 6px #facc15);
+        }
+
+        .wire-high-glow {
+            filter: drop-shadow(0 0 5px rgba(248, 113, 113, 0.85));
+        }
+
+        /* Module Card */
+        .pcb-module {
+            background: linear-gradient(145deg, rgba(15, 41, 30, 0.92), rgba(10, 25, 18, 0.95));
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 20px rgba(0,0,0,0.45);
+        }
+
+        /* Custom Toggle Switch */
+        .toggle-btn {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            border-radius: 999px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .toggle-btn.on {
+            background: #dc2626;
+            border-color: #f87171;
+            box-shadow: 0 0 12px rgba(220, 38, 38, 0.6);
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f8fafc;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+        .toggle-btn.on .toggle-knob {
+            transform: translateX(20px);
+        }
+
+        /* 7-Segment Display */
+        .seg {
+            fill: #1f2937;
+            transition: fill 0.1s ease, filter 0.1s ease;
+        }
+        .seg.on {
+            fill: #ff3b30;
+            filter: drop-shadow(0 0 6px #ff3b30);
+        }
+
+        /* Floating Probe Tooltip */
+        #probe-tooltip {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(14px, -50%);
+            transition: opacity 0.1s ease;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #060f0b; }
+        ::-webkit-scrollbar-thumb { background: #1d4d38; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2d7a59; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-pcb-900/95 backdrop-blur border-b border-emerald-500/20 sticky top-0 z-40 px-4 py-3 shadow-lg">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        DIGITAL SYSTEM & Computing <span class="text-emerald-400">Trainer Kit</span>
+                    </h1>
+                    <p class="text-xs text-emerald-200/70">Interactive Logic Gates Simulator • محاكي دوائر المنطق الرقمي</p>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openTruthTableModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-md">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    <span>Truth Table</span>
+                </button>
+
+                <div class="relative group">
+                    <button class="px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-md">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        <span>Preset Circuits</span>
+                    </button>
+                    <div class="absolute right-0 mt-1 w-52 bg-slate-900 border border-emerald-500/30 rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 overflow-hidden">
+                        <button onclick="loadPreset('basic_and')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-600/30 text-slate-200 border-b border-slate-800 transition">1. Basic AND Gate Test</button>
+                        <button onclick="loadPreset('half_adder')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-600/30 text-slate-200 border-b border-slate-800 transition">2. Half Adder (XOR + AND)</button>
+                        <button onclick="loadPreset('jk_toggle')" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-600/30 text-slate-200 transition">3. JK Flip-Flop Toggle (T-FF)</button>
+                    </div>
+                </div>
+
+                <button onclick="undoWire()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                    <span>Undo</span>
+                </button>
+                <button onclick="clearAllWires()" class="px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-700 border border-red-500/40 text-red-100 text-xs sm:text-sm font-medium flex items-center gap-1 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Clear Wires</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main PCB Board Container -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 relative">
+        <div id="pcb-board" class="relative pcb-module rounded-2xl p-4 sm:p-6 border-2 border-emerald-500/30 shadow-2xl space-y-5">
+            
+            <!-- SVG Layer for Patch Cables -->
+            <svg id="wire-svg"></svg>
+
+            <!-- Instruction Banner -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200/80 bg-black/25 px-3 py-2 rounded-lg border border-emerald-500/15">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+                    <span>Click any socket to start a wire, then click another socket to connect. Click a wire to remove it.</span>
+                </div>
+                <span class="font-arabic text-emerald-300/90">اضغط على أي فتحة للتوصيل، واضغط على السلك لحذفه</span>
+            </div>
+
+            <!-- ROW 1: Power PIN, GND PIN, Clock Generator -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Power PIN (+5V / HIGH) -->
+                <div class="pcb-module rounded-xl p-3 flex flex-col items-center justify-between">
+                    <div class="text-xs font-mono font-bold text-red-400 tracking-wider mb-2 uppercase flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+                        Power PIN (+5V / HIGH)
+                    </div>
+                    <div class="flex items-center justify-center gap-4" id="power-pins"></div>
+                </div>
+
+                <!-- GND PIN (0V / LOW) -->
+                <div class="pcb-module rounded-xl p-3 flex flex-col items-center justify-between">
+                    <div class="text-xs font-mono font-bold text-slate-300 tracking-wider mb-2 uppercase flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        GND PIN (0V / LOW)
+                    </div>
+                    <div class="flex items-center justify-center gap-4" id="gnd-pins"></div>
+                </div>
+
+                <!-- Clock Generator -->
+                <div class="pcb-module rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-mono font-bold text-blue-400 tracking-wider uppercase flex items-center gap-1.5">
+                            <span id="clk-led" class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500 transition-colors"></span>
+                            CLK Generator
+                        </span>
+                        <div class="flex items-center gap-2 mt-2">
+                            <input type="range" id="clk-freq" min="0.5" max="5" step="0.5" value="1" class="w-24 accent-blue-500 cursor-pointer">
+                            <span id="clk-freq-label" class="text-xs font-mono text-blue-300 w-10">1.0 Hz</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="clk-toggle-btn" onclick="toggleAutoClock()" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition">Pause</button>
+                        <button onclick="manualClockPulse()" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium border border-slate-500 transition">Pulse</button>
+                        <div class="flex flex-col items-center ml-1">
+                            <div id="pin-CLK" data-pin="CLK" data-type="out" class="pin-socket pin-blue" title="CLK Output"></div>
+                            <span class="text-[9px] font-mono text-blue-300 mt-0.5">CLK</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 2: Basic Logic Gates (AND, OR, NAND, NOR) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="basic-gates-row"></div>
+
+            <!-- ROW 3: Extra Gates (XOR, XNOR) & NOT Gates -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4" id="extra-gates-row"></div>
+                <div class="lg:col-span-6 pcb-module rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-mono font-bold text-emerald-300 tracking-wider uppercase">NOT Gates (Inverters ×4)</span>
+                        <span class="text-[10px] font-mono text-emerald-500">IC 7404</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="not-gates-container"></div>
+                </div>
+            </div>
+
+            <!-- ROW 4: JK Flip-Flop Modules -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="jk-row"></div>
+
+            <!-- ROW 5: Peripherals (Switches, LEDs, 7-Segment Display) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Toggle Switches -->
+                <div class="lg:col-span-4 pcb-module rounded-xl p-4">
+                    <div class="text-xs font-mono font-bold text-amber-300 tracking-wider uppercase mb-3 flex justify-between">
+                        <span>Input Toggle Switches</span>
+                        <span class="font-arabic text-[11px] font-normal text-amber-200/70">مفاتيح الإدخال</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3" id="switches-container"></div>
+                </div>
+
+                <!-- Output LEDs -->
+                <div class="lg:col-span-4 pcb-module rounded-xl p-4">
+                    <div class="text-xs font-mono font-bold text-rose-300 tracking-wider uppercase mb-3 flex justify-between">
+                        <span>LED Output Indicators</span>
+                        <span class="font-arabic text-[11px] font-normal text-rose-200/70">مؤشرات الخرج</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3" id="leds-container"></div>
+                </div>
+
+                <!-- 7-Segment Display -->
+                <div class="lg:col-span-4 pcb-module rounded-xl p-4 flex items-center justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="text-xs font-mono font-bold text-cyan-300 tracking-wider uppercase mb-1">7-Segment Display</div>
+                        <div class="text-[10px] text-cyan-200/60 mb-3">BCD / Hex (0-F) Input</div>
+                        <div class="flex items-center gap-3" id="seg-pins"></div>
+                    </div>
+                    <div class="bg-black/70 border border-slate-700 rounded-xl p-2 shadow-inner flex flex-col items-center">
+                        <svg viewBox="0 0 60 100" class="w-12 h-20">
+                            <polygon id="seg-a" class="seg" points="12,8 48,8 44,14 16,14"/>
+                            <polygon id="seg-b" class="seg" points="50,10 54,14 54,46 50,49 46,45 46,16"/>
+                            <polygon id="seg-c" class="seg" points="50,51 54,54 54,86 50,90 46,84 46,55"/>
+                            <polygon id="seg-d" class="seg" points="12,92 48,92 44,86 16,86"/>
+                            <polygon id="seg-e" class="seg" points="10,51 14,55 14,84 10,90 6,86 6,54"/>
+                            <polygon id="seg-f" class="seg" points="10,10 14,16 14,45 10,49 6,46 6,14"/>
+                            <polygon id="seg-g" class="seg" points="12,50 16,46 44,46 48,50 44,54 16,54"/>
+                        </svg>
+                        <span id="seg-hex-val" class="text-[10px] font-mono text-red-400 mt-1">HEX: 0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Branding -->
+    <footer class="mt-auto px-5 py-3 border-t border-emerald-500/20 bg-pcb-900/90 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="font-arabic font-bold text-emerald-400 text-sm tracking-wide flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            بشمهندس محمد العدوي
+        </div>
+        <div class="text-slate-400 font-mono">
+            Digital Logic Lab Simulator • Inspired by TESLA Scientific Trainer
+        </div>
+    </footer>
+
+    <!-- Live Logic Probe Tooltip -->
+    <div id="probe-tooltip" class="hidden bg-slate-900/95 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 shadow-2xl text-[11px] font-mono">
+        <div id="probe-name" class="text-slate-300 font-bold"></div>
+        <div id="probe-state" class="mt-0.5"></div>
+    </div>
+
+    <!-- Truth Table Modal -->
+    <div id="truth-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-3.5 bg-pcb-800 border-b border-emerald-500/20 flex items-center justify-between">
+                <h3 class="font-bold text-white flex items-center gap-2">
+                    <span class="text-emerald-400">📊</span> Auto Truth Table Generator
+                </h3>
+                <button onclick="closeTruthTableModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5">
+                <div class="flex flex-wrap gap-1.5 mb-4" id="tt-buttons"></div>
+                <div id="tt-content" class="bg-black/40 rounded-xl border border-slate-700 overflow-hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. CONFIGURATION & STATE
+        ========================================================= */
+        const WIRE_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#eab308'];
+        let wireColorIdx = 0;
+
+        let pins = {};       // { id: { id, type: 'in'|'out', value: 0|1, label } }
+        let wires = [];      // [ { id, from, to, color } ]
+        let selectedPin = null;
+
+        // Peripherals State
+        let switches = [0, 0, 0, 0];
+        let clockState = 0;
+        let autoClock = true;
+        let clockInterval = null;
+
+        // JK Flip-Flop States
+        let jkStates = {
+            JK1: { Q: 0, lastClk: 0 },
+            JK2: { Q: 0, lastClk: 0 }
+        };
+
+        // Logic Gate Definitions
+        const gates = [
+            { id: 'AND1', type: 'AND', label: 'AND 1' },
+            { id: 'OR1',  type: 'OR',  label: 'OR 1' },
+            { id: 'NAND1', type: 'NAND', label: 'NAND 1' },
+            { id: 'NOR1',  type: 'NOR',  label: 'NOR 1' },
+            { id: 'XOR1',  type: 'XOR',  label: 'XOR 1' },
+            { id: 'XNOR1', type: 'XNOR', label: 'XNOR 1' }
+        ];
+
+        /* =========================================================
+           2. IEEE LOGIC GATE SVG SYMBOLS
+        ========================================================= */
+        function getGateSVG(type) {
+            const common = 'class="w-16 h-10 text-emerald-300" viewBox="0 0 80 50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+            switch(type) {
+                case 'AND':
+                    return `<svg ${common}><path d="M15 10 H35 A15 15 0 0 1 35 40 H15 Z"/><line x1="0" y1="18" x2="15" y2="18"/><line x1="0" y1="32" x2="15" y2="32"/><line x1="50" y1="25" x2="75" y2="25"/></svg>`;
+                case 'OR':
+                    return `<svg ${common}><path d="M15 10 Q25 25 15 40 Q40 40 55 25 Q40 10 15 10 Z"/><line x1="0" y1="18" x2="19" y2="18"/><line x1="0" y1="32" x2="19" y2="32"/><line x1="55" y1="25" x2="75" y2="25"/></svg>`;
+                case 'NAND':
+                    return `<svg ${common}><path d="M12 10 H32 A15 15 0 0 1 32 40 H12 Z"/><circle cx="51" cy="25" r="4"/><line x1="0" y1="18" x2="12" y2="18"/><line x1="0" y1="32" x2="12" y2="32"/><line x1="55" y1="25" x2="75" y2="25"/></svg>`;
+                case 'NOR':
+                    return `<svg ${common}><path d="M12 10 Q22 25 12 40 Q37 40 50 25 Q37 10 12 10 Z"/><circle cx="54" cy="25" r="4"/><line x1="0" y1="18" x2="16" y2="18"/><line x1="0" y1="32" x2="16" y2="32"/><line x1="58" y1="25" x2="75" y2="25"/></svg>`;
+                case 'XOR':
+                    return `<svg ${common}><path d="M12 10 Q22 25 12 40"/><path d="M18 10 Q28 25 18 40 Q43 40 58 25 Q43 10 18 10 Z"/><line x1="0" y1="18" x2="16" y2="18"/><line x1="0" y1="32" x2="16" y2="32"/><line x1="58" y1="25" x2="75" y2="25"/></svg>`;
+                case 'XNOR':
+                    return `<svg ${common}><path d="M10 10 Q20 25 10 40"/><path d="M16 10 Q26 25 16 40 Q39 40 52 25 Q39 10 16 10 Z"/><circle cx="56" cy="25" r="4"/><line x1="0" y1="18" x2="14" y2="18"/><line x1="0" y1="32" x2="14" y2="32"/><line x1="60" y1="25" x2="75" y2="25"/></svg>`;
+                case 'NOT':
+                    return `<svg class="w-10 h-7 text-emerald-300" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="15,8 40,20 15,32"/><circle cx="44" cy="20" r="3.5"/><line x1="0" y1="20" x2="15" y2="20"/><line x1="48" y1="20" x2="60" y2="20"/></svg>`;
+            }
+        }
+
+        /* =========================================================
+           3. BUILD THE PCB UI
+        ========================================================= */
+        function registerPin(id, type, label, initialVal = 0) {
+            pins[id] = { id, type, label, value: initialVal };
+        }
+
+        function initBoard() {
+            // Power Pins (+5V)
+            const pwrCont = document.getElementById('power-pins');
+            for(let i=1; i<=5; i++) {
+                const id = `VCC_${i}`;
+                registerPin(id, 'out', `+5V (VCC ${i})`, 1);
+                pwrCont.innerHTML += `<div class="flex flex-col items-center"><div id="pin-${id}" data-pin="${id}" class="pin-socket pin-red active-high"></div><span class="text-[9px] font-mono text-red-300 mt-1">V${i}</span></div>`;
+            }
+
+            // GND Pins (0V)
+            const gndCont = document.getElementById('gnd-pins');
+            for(let i=1; i<=5; i++) {
+                const id = `GND_${i}`;
+                registerPin(id, 'out', `0V (GND ${i})`, 0);
+                gndCont.innerHTML += `<div class="flex flex-col items-center"><div id="pin-${id}" data-pin="${id}" class="pin-socket pin-black"></div><span class="text-[9px] font-mono text-slate-400 mt-1">G${i}</span></div>`;
+            }
+
+            // Clock Pin
+            registerPin('CLK', 'out', 'Clock Pulse Output', 0);
+
+            // Basic Gates Row (AND1, OR1, NAND1, NOR1)
+            const basicRow = document.getElementById('basic-gates-row');
+            ['AND1', 'OR1', 'NAND1', 'NOR1'].forEach(gid => {
+                const g = gates.find(x => x.id === gid);
+                basicRow.innerHTML += createGateCard(g);
+            });
+
+            // Extra Gates Row (AND2, OR2, XOR1, XNOR1)
+            const extraRow = document.getElementById('extra-gates-row');
+            ['XOR1', 'XNOR1'].forEach(gid => {
+                const g = gates.find(x => x.id === gid);
+                extraRow.innerHTML += createGateCard(g);
+            });
+
+            // NOT Gates
+            const notCont = document.getElementById('not-gates-container');
+            for(let i=1; i<=4; i++) {
+                const id = `NOT${i}`;
+                registerPin(`${id}_IN`, 'in', `${id} Input`);
+                registerPin(`${id}_OUT`, 'out', `${id} Output`);
+                notCont.innerHTML += `
+                    <div class="bg-black/30 rounded-lg p-2 flex flex-col items-center gap-1.5 border border-emerald-500/15">
+                        <div class="flex items-center justify-between w-full px-1">
+                            <div id="pin-${id}_IN" data-pin="${id}_IN" class="pin-socket pin-black"></div>
+                            ${getGateSVG('NOT')}
+                            <div id="pin-${id}_OUT" data-pin="${id}_OUT" class="pin-socket pin-red"></div>
+                        </div>
+                        <span class="text-[9px] font-mono text-emerald-300/80">${id}</span>
+                    </div>
+                `;
+            }
+
+            // JK Flip-Flops
+            const jkRow = document.getElementById('jk-row');
+            ['JK1', 'JK2'].forEach(id => {
+                registerPin(`${id}_J`, 'in', `${id} J Input`);
+                registerPin(`${id}_K`, 'in', `${id} K Input`);
+                registerPin(`${id}_CLK`, 'in', `${id} Clock Input`);
+                registerPin(`${id}_PRE`, 'in', `${id} Preset (Set=1)`);
+                registerPin(`${id}_CLR`, 'in', `${id} Clear (Reset=0)`);
+                registerPin(`${id}_Q`, 'out', `${id} Q Output`);
+                registerPin(`${id}_QN`, 'out', `${id} Q' Output`);
+
+                jkRow.innerHTML += `
+                    <div class="pcb-module rounded-xl p-4 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-mono font-bold text-amber-300 tracking-wider uppercase">${id} Flip-Flop</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Edge-Triggered</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 bg-black/30 p-3 rounded-lg border border-emerald-500/15">
+                            <div class="flex flex-col gap-3">
+                                <div class="flex items-center gap-2"><div id="pin-${id}_J" data-pin="${id}_J" class="pin-socket pin-black"></div><span class="text-xs font-mono text-slate-300">J</span></div>
+                                <div class="flex items-center gap-2"><div id="pin-${id}_CLK" data-pin="${id}_CLK" class="pin-socket pin-blue"></div><span class="text-xs font-mono text-blue-300">CLK</span></div>
+                                <div class="flex items-center gap-2"><div id="pin-${id}_K" data-pin="${id}_K" class="pin-socket pin-black"></div><span class="text-xs font-mono text-slate-300">K</span></div>
+                            </div>
+
+                            <div class="flex flex-col items-center gap-2 px-3 border-x border-emerald-500/20">
+                                <div class="flex flex-col items-center">
+                                    <div id="pin-${id}_PRE" data-pin="${id}_PRE" class="pin-socket pin-black scale-90"></div>
+                                    <span class="text-[9px] font-mono text-amber-300 mt-0.5">PRE</span>
+                                </div>
+                                <div class="text-center py-1 px-3 rounded bg-pcb-800 border border-emerald-500/30">
+                                    <div class="text-sm font-mono font-bold text-white">${id}</div>
+                                    <div id="status-${id}" class="text-[10px] font-mono text-slate-400">Q=0</div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div id="pin-${id}_CLR" data-pin="${id}_CLR" class="pin-socket pin-black scale-90"></div>
+                                    <span class="text-[9px] font-mono text-amber-300 mt-0.5">CLR</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-5">
+                                <div class="flex items-center gap-2"><span class="text-xs font-mono text-red-300">Q</span><div id="pin-${id}_Q" data-pin="${id}_Q" class="pin-socket pin-red"></div></div>
+                                <div class="flex items-center gap-2"><span class="text-xs font-mono text-red-300">Q'</span><div id="pin-${id}_QN" data-pin="${id}_QN" class="pin-socket pin-red"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Toggle Switches
+            const swCont = document.getElementById('switches-container');
+            for(let i=0; i<4; i++) {
+                const id = `SW${i}`;
+                registerPin(id, 'out', `Switch ${i} (SW${i})`, 0);
+                swCont.innerHTML += `
+                    <div class="flex flex-col items-center gap-2 bg-black/30 p-2 rounded-lg border border-emerald-500/15">
+                        <div id="pin-${id}" data-pin="${id}" class="pin-socket pin-red"></div>
+                        <button id="btn-sw-${i}" onclick="toggleSwitch(${i})" class="toggle-btn" title="Toggle Logic 0/1">
+                            <span class="toggle-knob"></span>
+                        </button>
+                        <span class="text-[10px] font-mono text-amber-200">SW${i} <b id="val-sw-${i}" class="text-slate-400">(0)</b></span>
+                    </div>
+                `;
+            }
+
+            // Output LEDs
+            const ledCont = document.getElementById('leds-container');
+            for(let i=0; i<4; i++) {
+                const id = `LED${i}`;
+                registerPin(id, 'in', `LED ${i} Indicator`);
+                ledCont.innerHTML += `
+                    <div class="flex flex-col items-center gap-2 bg-black/30 p-2 rounded-lg border border-emerald-500/15">
+                        <div id="led-bulb-${i}" class="w-7 h-7 rounded-full bg-slate-800 border-2 border-slate-600 transition-all duration-150 shadow-inner"></div>
+                        <div id="pin-${id}" data-pin="${id}" class="pin-socket pin-black"></div>
+                        <span class="text-[10px] font-mono text-rose-200">L${i}</span>
+                    </div>
+                `;
+            }
+
+            // 7-Segment Input Pins (A=LSB/1, B=2, C=4, D=MSB/8)
+            const segCont = document.getElementById('seg-pins');
+            ['D', 'C', 'B', 'A'].forEach(bit => {
+                const id = `SEG_${bit}`;
+                registerPin(id, 'in', `7-Seg Bit ${bit}`);
+                segCont.innerHTML += `
+                    <div class="flex flex-col items-center">
+                        <div id="pin-${id}" data-pin="${id}" class="pin-socket pin-black"></div>
+                        <span class="text-[10px] font-mono text-cyan-300 mt-1">${bit}</span>
+                    </div>
+                `;
+            });
+
+            attachPinListeners();
+            startClock();
+            evaluateCircuit();
+        }
+
+        function createGateCard(g) {
+            registerPin(`${g.id}_A`, 'in', `${g.label} Input A`);
+            registerPin(`${g.id}_B`, 'in', `${g.label} Input B`);
+            registerPin(`${g.id}_OUT`, 'out', `${g.label} Output`);
+
+            return `
+                <div class="pcb-module rounded-xl p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-mono font-bold text-emerald-300 tracking-wider">${g.label}</span>
+                        <span class="text-[10px] font-mono text-emerald-500/80">${g.type}</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-black/30 px-2 py-2.5 rounded-lg border border-emerald-500/15">
+                        <div class="flex flex-col gap-3">
+                            <div id="pin-${g.id}_A" data-pin="${g.id}_A" class="pin-socket pin-black"></div>
+                            <div id="pin-${g.id}_B" data-pin="${g.id}_B" class="pin-socket pin-black"></div>
+                        </div>
+                        <div class="flex-1 flex justify-center">${getGateSVG(g.type)}</div>
+                        <div id="pin-${g.id}_OUT" data-pin="${g.id}_OUT" class="pin-socket pin-red"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =========================================================
+           4. WIRING & INTERACTION
+        ========================================================= */
+        function attachPinListeners() {
+            document.querySelectorAll('.pin-socket').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const pinId = el.dataset.pin;
+                    handlePinClick(pinId);
+                });
+
+                // Live Logic Probe Hover
+                el.addEventListener('mouseenter', (e) => showProbe(e, el.dataset.pin));
+                el.addEventListener('mousemove', (e) => moveProbe(e));
+                el.addEventListener('mouseleave', hideProbe);
+            });
+
+            // Deselect on clicking empty board
+            document.getElementById('pcb-board').addEventListener('click', () => {
+                if(selectedPin) {
+                    document.getElementById(`pin-${selectedPin}`)?.classList.remove('selected');
+                    selectedPin = null;
+                }
+            });
+        }
+
+        function handlePinClick(pinId) {
+            if(!selectedPin) {
+                selectedPin = pinId;
+                document.getElementById(`pin-${pinId}`).classList.add('selected');
+            } else {
+                if(selectedPin !== pinId) {
+                    connectPins(selectedPin, pinId);
+                }
+                document.getElementById(`pin-${selectedPin}`)?.classList.remove('selected');
+                selectedPin = null;
+            }
+        }
+
+        function connectPins(p1, p2) {
+            // Avoid duplicate wires
+            const exists = wires.some(w => (w.from === p1 && w.to === p2) || (w.from === p2 && w.to === p1));
+            if(exists) return;
+
+            const color = WIRE_COLORS[wireColorIdx % WIRE_COLORS.length];
+            wireColorIdx++;
+
+            wires.push({ id: `w_${Date.now()}_${Math.random()}`, from: p1, to: p2, color });
+            evaluateCircuit();
+            drawWires();
+        }
+
+        function removeWire(wireId) {
+            wires = wires.filter(w => w.id !== wireId);
+            evaluateCircuit();
+            drawWires();
+        }
+
+        function undoWire() {
+            wires.pop();
+            evaluateCircuit();
+            drawWires();
+        }
+
+        function clearAllWires() {
+            wires = [];
+            evaluateCircuit();
+            drawWires();
+        }
+
+        function drawWires() {
+            const svg = document.getElementById('wire-svg');
+            const boardRect = document.getElementById('pcb-board').getBoundingClientRect();
+            svg.innerHTML = '';
+
+            wires.forEach(w => {
+                const el1 = document.getElementById(`pin-${w.from}`);
+                const el2 = document.getElementById(`pin-${w.to}`);
+                if(!el1 || !el2) return;
+
+                const r1 = el1.getBoundingClientRect();
+                const r2 = el2.getBoundingClientRect();
+
+                const x1 = r1.left + r1.width/2 - boardRect.left;
+                const y1 = r1.top + r1.height/2 - boardRect.top;
+                const x2 = r2.left + r2.width/2 - boardRect.left;
+                const y2 = r2.top + r2.height/2 - boardRect.top;
+
+                // Realistic drooping Bezier patch cable
+                const dist = Math.hypot(x2 - x1, y2 - y1);
+                const droop = Math.min(80, Math.max(25, dist * 0.25));
+                const cx1 = x1 + (x2 - x1) * 0.25;
+                const cy1 = y1 + droop;
+                const cx2 = x1 + (x2 - x1) * 0.75;
+                const cy2 = y2 + droop;
+
+                const isHigh = (pins[w.from]?.value === 1 || pins[w.to]?.value === 1);
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+                path.setAttribute('stroke', w.color);
+                path.setAttribute('stroke-width', isHigh ? '4' : '3');
+                path.setAttribute('class', `wire-path ${isHigh ? 'wire-high-glow' : ''}`);
+                path.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeWire(w.id);
+                });
+                path.addEventListener('mouseenter', (e) => showProbe(e, w.from, `Wire (${pins[w.from]?.label} ↔ ${pins[w.to]?.label})`));
+                path.addEventListener('mousemove', moveProbe);
+                path.addEventListener('mouseleave', hideProbe);
+
+                svg.appendChild(path);
+            });
+        }
+
+        window.addEventListener('resize', drawWires);
+
+        /* =========================================================
+           5. SIGNAL PROPAGATION ENGINE
+        ========================================================= */
+        function getInputValue(pinId) {
+            // Find any wire connected to this pin and get the driving output
+            for(let w of wires) {
+                if(w.to === pinId && pins[w.from]?.value === 1) return 1;
+                if(w.from === pinId && pins[w.to]?.value === 1) return 1;
+            }
+            return 0;
+        }
+
+        function evaluateCircuit() {
+            // Multiple passes to allow cascading gates
+            for(let pass = 0; pass < 4; pass++) {
+                // Fixed sources
+                for(let i=1; i<=5; i++) {
+                    pins[`VCC_${i}`].value = 1;
+                    pins[`GND_${i}`].value = 0;
+                }
+                pins['CLK'].value = clockState;
+                for(let i=0; i<4; i++) {
+                    pins[`SW${i}`].value = switches[i];
+                }
+
+                // Evaluate 2-input Gates
+                gates.forEach(g => {
+                    const a = getInputValue(`${g.id}_A`);
+                    const b = getInputValue(`${g.id}_B`);
+                    pins[`${g.id}_A`].value = a;
+                    pins[`${g.id}_B`].value = b;
+
+                    let out = 0;
+                    if(g.type === 'AND') out = (a & b);
+                    if(g.type === 'OR') out = (a | b);
+                    if(g.type === 'NAND') out = (a & b) ? 0 : 1;
+                    if(g.type === 'NOR') out = (a | b) ? 0 : 1;
+                    if(g.type === 'XOR') out = (a ^ b);
+                    if(g.type === 'XNOR') out = (a ^ b) ? 0 : 1;
+                    pins[`${g.id}_OUT`].value = out;
+                });
+
+                // Evaluate NOT Gates
+                for(let i=1; i<=4; i++) {
+                    const id = `NOT${i}`;
+                    const inp = getInputValue(`${id}_IN`);
+                    pins[`${id}_IN`].value = inp;
+                    pins[`${id}_OUT`].value = inp ? 0 : 1;
+                }
+
+                // Evaluate JK Flip-Flops (Rising edge triggered)
+                ['JK1', 'JK2'].forEach(id => {
+                    const j = getInputValue(`${id}_J`);
+                    const k = getInputValue(`${id}_K`);
+                    const clk = getInputValue(`${id}_CLK`);
+                    const pre = getInputValue(`${id}_PRE`);
+                    const clr = getInputValue(`${id}_CLR`);
+
+                    pins[`${id}_J`].value = j;
+                    pins[`${id}_K`].value = k;
+                    pins[`${id}_CLK`].value = clk;
+                    pins[`${id}_PRE`].value = pre;
+                    pins[`${id}_CLR`].value = clr;
+
+                    const st = jkStates[id];
+                    if(pre === 1) {
+                        st.Q = 1;
+                    } else if(clr === 1) {
+                        st.Q = 0;
+                    } else if(clk === 1 && st.lastClk === 0) {
+                        // Rising Edge
+                        if(j === 0 && k === 1) st.Q = 0;
+                        else if(j === 1 && k === 0) st.Q = 1;
+                        else if(j === 1 && k === 1) st.Q = st.Q ? 0 : 1;
+                    }
+                    st.lastClk = clk;
+
+                    pins[`${id}_Q`].value = st.Q;
+                    pins[`${id}_QN`].value = st.Q ? 0 : 1;
+                    document.getElementById(`status-${id}`).textContent = `Q=${st.Q}`;
+                });
+            }
+
+            // Update LEDs
+            for(let i=0; i<4; i++) {
+                const val = getInputValue(`LED${i}`);
+                pins[`LED${i}`].value = val;
+                const bulb = document.getElementById(`led-bulb-${i}`);
+                if(val === 1) {
+                    bulb.className = 'w-7 h-7 rounded-full bg-red-500 border-2 border-red-200 shadow-[0_0_18px_#ef4444,0_0_6px_#ffffff] transition-all duration-150';
+                } else {
+                    bulb.className = 'w-7 h-7 rounded-full bg-slate-800 border-2 border-slate-600 transition-all duration-150 shadow-inner';
+                }
+            }
+
+            // Update 7-Segment Display
+            const bA = getInputValue('SEG_A');
+            const bB = getInputValue('SEG_B');
+            const bC = getInputValue('SEG_C');
+            const bD = getInputValue('SEG_D');
+            pins['SEG_A'].value = bA;
+            pins['SEG_B'].value = bB;
+            pins['SEG_C'].value = bC;
+            pins['SEG_D'].value = bD;
+            const hexVal = (bD << 3) | (bC << 2) | (bB << 1) | bA;
+            update7Seg(hexVal);
+
+            // Update Pin Glows
+            Object.keys(pins).forEach(id => {
+                const el = document.getElementById(`pin-${id}`);
+                if(!el) return;
+                if(pins[id].value === 1) el.classList.add('active-high');
+                else el.classList.remove('active-high');
+            });
+
+            drawWires();
+        }
+
+        /* =========================================================
+           6. PERIPHERALS (Switches, Clock, 7-Segment)
+        ========================================================= */
+        function toggleSwitch(idx) {
+            switches[idx] = switches[idx] ? 0 : 1;
+            const btn = document.getElementById(`btn-sw-${idx}`);
+            const txt = document.getElementById(`val-sw-${idx}`);
+            if(switches[idx]) {
+                btn.classList.add('on');
+                txt.textContent = '(1)';
+                txt.className = 'text-red-400';
+            } else {
+                btn.classList.remove('on');
+                txt.textContent = '(0)';
+                txt.className = 'text-slate-400';
+            }
+            evaluateCircuit();
+        }
+
+        function startClock() {
+            if(clockInterval) clearInterval(clockInterval);
+            const freq = parseFloat(document.getElementById('clk-freq').value);
+            const ms = 500 / freq;
+            clockInterval = setInterval(() => {
+                if(autoClock) {
+                    clockState = clockState ? 0 : 1;
+                    updateClockUI();
+                    evaluateCircuit();
+                }
+            }, ms);
+        }
+
+        function updateClockUI() {
+            const led = document.getElementById('clk-led');
+            if(clockState) {
+                led.className = 'w-3 h-3 rounded-full bg-blue-400 border border-blue-200 shadow-[0_0_10px_#3b82f6]';
+            } else {
+                led.className = 'w-3 h-3 rounded-full bg-slate-700 border border-slate-500';
+            }
+        }
+
+        function toggleAutoClock() {
+            autoClock = !autoClock;
+            document.getElementById('clk-toggle-btn').textContent = autoClock ? 'Pause' : 'Start';
+        }
+
+        function manualClockPulse() {
+            clockState = 1;
+            updateClockUI();
+            evaluateCircuit();
+            setTimeout(() => {
+                clockState = 0;
+                updateClockUI();
+                evaluateCircuit();
+            }, 150);
+        }
+
+        document.getElementById('clk-freq').addEventListener('input', (e) => {
+            document.getElementById('clk-freq-label').textContent = `${parseFloat(e.target.value).toFixed(1)} Hz`;
+            startClock();
+        });
+
+        const SEG_MAP = [
+            'abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc',
+            'abcdefg', 'abcdfg', 'abcefg', 'cdefg', 'adef', 'bcdeg', 'adefg', 'aefg'
+        ];
+        function update7Seg(num) {
+            const active = SEG_MAP[num] || '';
+            ['a','b','c','d','e','f','g'].forEach(s => {
+                document.getElementById(`seg-${s}`).classList.toggle('on', active.includes(s));
+            });
+            document.getElementById('seg-hex-val').textContent = `HEX: ${num.toString(16).toUpperCase()}`;
+        }
+
+        /* =========================================================
+           7. LIVE PROBE TOOLTIP
+        ========================================================= */
+        function showProbe(e, pinId, customTitle = null) {
+            const tip = document.getElementById('probe-tooltip');
+            const p = pins[pinId];
+            if(!p) return;
+            document.getElementById('probe-name').textContent = customTitle || p.label;
+            const st = document.getElementById('probe-state');
+            if(p.value === 1) {
+                st.innerHTML = `<span class="text-red-400 font-bold">● HIGH (1 / +5V)</span>`;
+            } else {
+                st.innerHTML = `<span class="text-slate-400 font-bold">○ LOW (0 / 0V)</span>`;
+            }
+            tip.classList.remove('hidden');
+            moveProbe(e);
+        }
+
+        function moveProbe(e) {
+            const tip = document.getElementById('probe-tooltip');
+            tip.style.left = `${e.clientX}px`;
+            tip.style.top = `${e.clientY}px`;
+        }
+
+        function hideProbe() {
+            document.getElementById('probe-tooltip').classList.add('hidden');
+        }
+
+        /* =========================================================
+           8. PRESET CIRCUITS
+        ========================================================= */
+        function loadPreset(type) {
+            clearAllWires();
+            // Reset switches
+            [0,1,2,3].forEach(i => { if(switches[i]) toggleSwitch(i); });
+
+            if(type === 'basic_and') {
+                connectPins('SW0', 'AND1_A');
+                connectPins('SW1', 'AND1_B');
+                connectPins('AND1_OUT', 'LED0');
+            } else if(type === 'half_adder') {
+                // Sum = SW0 XOR SW1 -> LED0
+                connectPins('SW0', 'XOR1_A');
+                connectPins('SW1', 'XOR1_B');
+                connectPins('XOR1_OUT', 'LED0');
+                // Carry = SW0 AND SW1 -> LED1
+                connectPins('SW0', 'AND1_A');
+                connectPins('SW1', 'AND1_B');
+                connectPins('AND1_OUT', 'LED1');
+            } else if(type === 'jk_toggle') {
+                connectPins('VCC_1', 'JK1_J');
+                connectPins('VCC_2', 'JK1_K');
+                connectPins('CLK', 'JK1_CLK');
+                connectPins('JK1_Q', 'LED0');
+                connectPins('JK1_QN', 'LED1');
+            }
+            evaluateCircuit();
+        }
+
+        /* =========================================================
+           9. AUTO TRUTH TABLE MODAL
+        ========================================================= */
+        const TRUTH_TABLES = {
+            'AND':  { headers: ['A', 'B', 'OUT'], rows: [[0,0,0],[0,1,0],[1,0,0],[1,1,1]] },
+            'OR':   { headers: ['A', 'B', 'OUT'], rows: [[0,0,0],[0,1,1],[1,0,1],[1,1,1]] },
+            'NAND': { headers: ['A', 'B', 'OUT'], rows: [[0,0,1],[0,1,1],[1,0,1],[1,1,0]] },
+            'NOR':  { headers: ['A', 'B', 'OUT'], rows: [[0,0,1],[0,1,0],[1,0,0],[1,1,0]] },
+            'XOR':  { headers: ['A', 'B', 'OUT'], rows: [[0,0,0],[0,1,1],[1,0,1],[1,1,0]] },
+            'NOT':  { headers: ['IN', 'OUT'], rows: [[0,1],[1,0]] },
+            'JK':   { headers: ['J', 'K', 'Q(next)'], rows: [[0,0,'Hold'],[0,1,'0 (Reset)'],[1,0,'1 (Set)'],[1,1,"Q' (Toggle)"]] }
+        };
+
+        function openTruthTableModal() {
+            const modal = document.getElementById('truth-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const btns = document.getElementById('tt-buttons');
+            btns.innerHTML = Object.keys(TRUTH_TABLES).map(k =>
+                `<button onclick="renderTruthTable('${k}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-emerald-600 text-xs font-mono text-white border border-slate-600 transition">${k}</button>`
+            ).join('');
+            renderTruthTable('AND');
+        }
+
+        function closeTruthTableModal() {
+            const modal = document.getElementById('truth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderTruthTable(key) {
+            const data = TRUTH_TABLES[key];
+            const cont = document.getElementById('tt-content');
+            cont.innerHTML = `
+                <table class="w-full text-center text-xs font-mono">
+                    <thead class="bg-pcb-800 text-emerald-300 border-b border-slate-700">
+                        <tr>${data.headers.map(h => `<th class="py-2">${h}</th>`).join('')}</tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800">
+                        ${data.rows.map(r => `<tr class="hover:bg-white/5">${r.map((val, i) => `<td class="py-2 ${i===r.length-1 ? 'text-red-400 font-bold' : 'text-slate-300'}">${val}</td>`).join('')}</tr>`).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        window.onload = initBoard;
+    </script>
+</body>
+</html>
